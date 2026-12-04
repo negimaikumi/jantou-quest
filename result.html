@@ -13,6 +13,8 @@ dialog{padding:0;color:#193e37;background:#fffcf1;border:3px solid #36564a;borde
 </style></head><body><main><h1>冒険のリザルト</h1><section id="card"></section><div class="actions"><a class="btn gold" href="index.html">雀闘クエストを遊ぶ</a></div></main><script type="module">function resultUrl(run){
   const url=new URL('result.html',location.href);
   for(const key of ['wins','han','high','total'])url.searchParams.set(key,run[key]);
+  if(run.stage!=null)url.searchParams.set('stage',run.stage);
+  url.searchParams.set('clear',run.clear?1:0);
   return url;
 }
 function readResult(url){
@@ -22,6 +24,10 @@ function readResult(url){
     if(!/^\d{1,12}$/.test(value??''))return null;
     run[key]=Number(value);
   }
+  const stage=url.searchParams.get('stage');
+  run.stage=/^\d{1,2}$/.test(stage??'')?Number(stage):null;
+  const clear=url.searchParams.get('clear');
+  run.clear=clear===null?true:clear==='1';
   return run;
 }
 function makeCard(run){
@@ -34,20 +40,22 @@ function makeCard(run){
     c.font='bold '+size+'px sans-serif';c.fillStyle=color;c.fillText(value,x,y);
   }
   line('雀闘クエスト',56,83,32,'#ffe3a0');
-  line('魔王討伐！',52,182,78,'#fffbea');
+  line(run.clear?'魔王討伐！':'冒険の記録',52,182,78,'#fffbea');
+  if(!run.clear&&run.stage)line('第'+run.stage+'戦まで到達',56,232,30,'#cce4d5');
   const metrics=[['最高ダメージ',run.high],['合計ダメージ',run.total],['最高翻数',run.han],['和了回数',run.wins]];
+  const y0=run.clear?255:290;
   metrics.forEach(([label,value],i)=>{
-    const x=60+(i%2)*470,y=255+Math.floor(i/2)*134;
+    const x=60+(i%2)*470,y=y0+Math.floor(i/2)*120;
     line(label,x,y,26,'#cce4d5');line(value.toLocaleString('ja-JP'),x,y+62,52,'#ffda83');
   });
   return canvas.toDataURL('image/png');
 }
 function tweetLink(run){
   const url=new URL('https://twitter.com/intent/tweet');
-  url.searchParams.set('text','雀闘クエストで魔王を討伐！ 最高'+run.han+'翻・最高ダメージ'+run.high.toLocaleString('ja-JP')+' #雀闘クエスト');
+  url.searchParams.set('text',run.clear?'雀闘クエストで魔王を討伐！ 最高'+run.han+'翻・最高ダメージ'+run.high.toLocaleString('ja-JP')+' #雀闘クエスト':'雀闘クエストで第'+run.stage+'戦まで到達！ 最高'+run.han+'翻・最高ダメージ'+run.high.toLocaleString('ja-JP')+' #雀闘クエスト');
   url.searchParams.set('url',resultUrl(run).href);return url.href;
 }
 
 const run=readResult(new URL(location.href)),card=document.querySelector('#card');
-if(run){const img=new Image();img.className='resultImage';img.src=makeCard(run);img.alt='魔王討伐！ 最高ダメージ'+run.high+'、合計ダメージ'+run.total+'、最高'+run.han+'翻、和了'+run.wins+'回';card.append(img)}else card.textContent='リザルトの情報を読み込めませんでした。';
+if(run){const img=new Image();img.className='resultImage';img.src=makeCard(run);img.alt=(run.clear?'魔王討伐！':'冒険の記録・第'+run.stage+'戦まで到達')+' 最高ダメージ'+run.high+'、合計ダメージ'+run.total+'、最高'+run.han+'翻、和了'+run.wins+'回';card.append(img)}else card.textContent='リザルトの情報を読み込めませんでした。';
 </script></body></html>
